@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ro'yxatdan o'tish</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body class="auth-body">
+    <div class="auth-card">
+        <h2>Kirish</h2>
+
+        <div id="step1">
+            <input type="text" id="first_name" placeholder="Ism" />
+            <input type="text" id="last_name" placeholder="Familiya" />
+            <input type="tel" id="phone" placeholder="+998901234567" />
+            <button onclick="sendOtp()">Kod yuborish</button>
+        </div>
+
+        <div id="step2" style="display:none">
+            <p id="otp-hint">Konsolda chiqgan 6 xonali kodni kiriting</p>
+            <div class="otp-boxes">
+                <input class="otp-box" maxlength="1" />
+                <input class="otp-box" maxlength="1" />
+                <input class="otp-box" maxlength="1" />
+                <input class="otp-box" maxlength="1" />
+                <input class="otp-box" maxlength="1" />
+                <input class="otp-box" maxlength="1" />
+            </div>
+            <button onclick="verifyOtp()">Tasdiqlash</button>
+            <p class="resend" onclick="sendOtp()">Qayta yuborish</p>
+        </div>
+
+        <p id="msg" class="msg"></p>
+    </div>
+
+    <script>
+        async function sendOtp() {
+            const first_name = document.getElementById("first_name").value;
+            const last_name = document.getElementById("last_name").value;
+            const phone = document.getElementById("phone").value;
+            const res = await fetch("/send-otp", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ first_name, last_name, phone })
+            });
+            const data = await res.json();
+            document.getElementById("msg").textContent = data.message || data.error;
+            if (res.ok) {
+                document.getElementById("step1").style.display = "none";
+                document.getElementById("step2").style.display = "block";
+                setupOtpBoxes();
+            }
+        }
+
+        function setupOtpBoxes() {
+            const boxes = document.querySelectorAll(".otp-box");
+            boxes.forEach((box, i) => {
+                box.addEventListener("input", () => {
+                    if (box.value && i < boxes.length - 1) boxes[i + 1].focus();
+                });
+                box.addEventListener("keydown", e => {
+                    if (e.key === "Backspace" && !box.value && i > 0) boxes[i - 1].focus();
+                });
+            });
+            boxes[0].focus();
+        }
+
+        async function verifyOtp() {
+            const boxes = document.querySelectorAll(".otp-box");
+            const otp = Array.from(boxes).map(b => b.value).join("");
+            const res = await fetch("/verify-otp", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ otp })
+            });
+            const data = await res.json();
+            document.getElementById("msg").textContent = data.message || data.error;
+            if (res.ok) window.location.href = data.redirect;
+        }
+    </script>
+</body>
+
+</html>
